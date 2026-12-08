@@ -987,6 +987,23 @@ class TestCpplint(CpplintTestBase):
                 "Using C-style cast.  Use static_cast<int>(...) instead  [readability/casting] [4]",
             )
 
+    def testFunctionPointerTemplateArgument(self):
+        for code in (
+            "using Func = Box<int(CALLCONV *)(int)>;",
+            "using Func = Box<Pair<int, ns::Result(CALLCONV *)(Param)>>;",
+            "typedef Box<Result(CALLCONV *)(Param)> Func;",
+        ):
+            self.TestLint(code, "")
+        for code in (
+            "using Ptr = Box<decltype((int*)(p))>;",
+            "using Ptr = Pair<int, (int*)(nullptr)>;",
+        ):
+            self.TestLint(
+                code,
+                "Using C-style cast.  Use reinterpret_cast<int*>(...) instead"
+                "  [readability/casting] [4]",
+            )
+
     # Test taking address of casts (runtime/casting)
     def testRuntimeCasting(self):
         error_msg = (

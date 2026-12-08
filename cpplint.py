@@ -6813,20 +6813,39 @@ def CheckCStyleCast(filename, clean_lines, linenum, cast_type, pattern, error):
             r"\b(?:typedef\s+|using\s+\w+\s*(?:\[\[.*?\]\]\s*)*=\s*)",
             line[: match.start(0)],
         ):
-            # The candidate must be at the top level of the declared type, not
-            # inside decltype/template arguments or after a separate statement.
+            # A callback can be the declared type or the type of a template
+            # argument. Parenthesized expressions remain opaque (e.g. decltype).
             position = declaration.end()
+            argument_start = None
             while position < match.start(0):
                 if line[position] in "(<[":
-                    _, end_line, position = CloseExpression(clean_lines, linenum, position)
-                    if end_line != linenum or position < 0:
+                    _, end_line, end = CloseExpression(clean_lines, linenum, position)
+                    if end_line != linenum or end < 0:
                         break
+                    if line[position] == "<" and end > match.start(0):
+                        position += 1
+                        argument_start = position
+                    else:
+                        position = end
+                elif line[position] == "," and argument_start is not None:
+                    position += 1
+                    argument_start = position
                 elif line[position] in ";{}=":
                     break
                 else:
                     position += 1
             if position == match.start(0):
-                return False
+                if argument_start is None:
+                    return False
+                # A non-type argument can start with a cast or a unary operator.
+                # Require a return type before the parenthesized declarator.
+                return_type = line[argument_start:position].strip()
+                if (
+                    re.fullmatch(_RE_PATTERN_TYPE, return_type)
+                    and return_type not in _ALT_TOKEN_REPLACEMENT
+                    and return_type not in ("throw", "co_await", "new", "delete")
+                ):
+                    return False
 
     # At this point, all that should be left is actual casts.
     error(
