@@ -10,13 +10,13 @@ jobs:
       - name: Checkout PR head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 61f21e5ec78de7b21de6240268718b89d509fea0
+          ref: 7980108d08cffc3297ceee80cd687c695dded140
           fetch-depth: 0
           persist-credentials: false
       - name: Verify checkout
         run: |
           git rev-parse HEAD
-          test "$(git rev-parse HEAD)" = 61f21e5ec78de7b21de6240268718b89d509fea0
+          test "$(git rev-parse HEAD)" = 7980108d08cffc3297ceee80cd687c695dded140
       - name: Set up Python 3.10
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
